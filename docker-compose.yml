@@ -1,0 +1,80 @@
+version: "3.8"
+services:
+  app:
+    build: .
+    image: poc-filebeat-app
+    container_name: poc-filebeat-app
+    environment:
+      - NODE_ENV=production
+      - APP_NAME=poc-filebeat
+      - APP_VERSION=1.0.0
+      - PORT=3000
+    ports:
+      - "3000:3000"
+    labels:
+      - "co.elastic.logs/enabled=true"
+    depends_on:
+      - logstash
+    networks:
+      - poc_net
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:7.17.2
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    networks:
+      - poc_net
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:7.17.2
+    container_name: kibana
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    depends_on:
+      - elasticsearch
+    networks:
+      - poc_net
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:7.17.2
+    container_name: logstash
+    volumes:
+      - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
+    environment:
+      - LS_JAVA_OPTS=-Xms256m -Xmx256m
+    ports:
+      - "5077:5077"
+    depends_on:
+      - elasticsearch
+    networks:
+      - poc_net
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:7.17.2
+    container_name: filebeat
+    user: root
+    command: ["--strict.perms=false", "-e"]
+    volumes:
+      - ./filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - app
+      - logstash
+    networks:
+      - poc_net
+
+networks:
+  poc_net:
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 192.168.10.0/24

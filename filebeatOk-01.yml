@@ -1,0 +1,30 @@
+filebeat.autodiscover:
+  providers:
+    - type: docker
+      templates:
+        - config:
+            - type: container
+              paths:
+                - /var/lib/docker/containers/${data.docker.container.id}/*.log
+              exclude_lines: ["^\\s+[\\-`('.|_]"]
+
+processors:
+  - drop_fields:
+      fields: ["agent", "kubernetes", "container", "host", "ecs", "input"]
+  - drop_event:
+      when:
+        or:
+          - contains:
+              docker.container.name: tcp-mock
+          - contains:
+              docker.container.name: filebeat
+  - decode_json_fields:
+      fields: ["message"]
+      target: ""
+      overwrite_keys: true
+      add_error_key: true
+
+output.logstash:
+  hosts: ["logstash:5077"]
+  loadbalance: false
+  worker: 1

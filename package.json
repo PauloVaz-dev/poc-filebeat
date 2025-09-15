@@ -1,0 +1,27 @@
+{
+  "name": "poc-filebeat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "POC Express with Pino and Filebeat",
+  "main": "dist/server.js",
+  "author": "Paulo Sobrinho <paulo.sobrinho@midway.com.br>",
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
+    "tcp": "ts-node src/tcp-mock.ts"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "pino": "^9.4.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.11.30",
+    "pino-pretty": "^11.2.2",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.6.3"
+  }
+}
